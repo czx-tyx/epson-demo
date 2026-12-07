@@ -1,0 +1,16 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 日志与临时文件
+*.log
+*.tmp
+~$*
+Thumbs.db
+
+# SQLite 临时文件
+*.db-journal
+*.db-wal
+*.db-shm

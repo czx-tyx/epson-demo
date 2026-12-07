@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>爱普生最近10天数据 · Excel 迁移演示</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#fff;--bd:#e3e8ef;--tx:#1f2937;--mut:#6b7280;
+        --blue:#2563eb;--blue-bg:#eff6ff;--teal:#0d9488;--teal-bg:#f0fdfa;
+        --amber:#b45309;--amber-bg:#fffbeb;--green:#15803d;--green-bg:#f0fdf4}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);
+       color:var(--tx);line-height:1.6;font-size:14px}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 24px 60px}
+  header{background:var(--card);border-bottom:1px solid var(--bd);padding:22px 0;margin-bottom:24px}
+  .hin{max-width:1120px;margin:0 auto;padding:0 24px}
+  h1{font-size:20px;font-weight:600}
+  .sub{color:var(--mut);font-size:13px;margin-top:4px}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:22px;margin-bottom:18px}
+  h2{font-size:16px;font-weight:600;margin-bottom:4px}
+  h3{font-size:14px;font-weight:600;margin:18px 0 10px}
+  .desc{color:var(--mut);font-size:13px;margin-bottom:18px}
+  .flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap;margin:16px 0}
+  .fbox{flex:1;min-width:150px;border:1px solid var(--bd);border-radius:10px;padding:14px;background:#fcfdff}
+  .fbox .t{font-size:13px;font-weight:600;margin-bottom:6px}
+  .fbox .s{font-size:12px;color:var(--mut)}
+  .fbox.blue{background:var(--blue-bg);border-color:#bfdbfe}
+  .fbox.teal{background:var(--teal-bg);border-color:#99f6e4}
+  .fbox.amber{background:var(--amber-bg);border-color:#fde68a}
+  .fbox.green{background:var(--green-bg);border-color:#bbf7d0}
+  .arr{align-self:center;color:var(--mut);font-size:20px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--bd)}
+  th{color:var(--mut);font-size:12px;font-weight:500;background:#fafbfd}
+  tr:last-child td{border-bottom:none}
+  .bad{background:#fef2f2;color:#b91c1c}
+  .good{color:var(--green);font-weight:600}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px}
+  .pill.b{background:var(--blue-bg);color:var(--blue)}
+  .pill.a{background:var(--amber-bg);color:var(--amber)}
+  .pill.g{background:var(--green-bg);color:var(--green)}
+  .pill.t{background:var(--teal-bg);color:var(--teal)}
+  .grid{display:grid;gap:14px}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .metric{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px}
+  .metric .l{font-size:12px;color:var(--mut)}
+  .metric .n{font-size:24px;font-weight:600;margin:4px 0}
+  code{background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:12px;color:#334155}
+  pre{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:14px;font-size:12px;
+      overflow-x:auto;line-height:1.6;font-family:Consolas,Monaco,monospace}
+  .note{background:var(--amber-bg);border:1px solid #fde68a;border-radius:8px;
+        padding:12px 16px;font-size:12px;color:var(--amber);margin-top:14px}
+</style>
+</head>
+<body>
+<header><div class="hin">
+  <h1>爱普生最近 10 天数据 · Excel → 数仓迁移演示</h1>
+  <div class="sub">源数据 2026-11-28 ~ 2026-12-07 · 数据均为程序模拟生成，非真实业务数据</div>
+</div></header>
+
+<div class="wrap">
+  <div class="card">
+    <h2>一、整体迁移链路</h2>
+    <p class="desc">对应阿里云真实流程：Excel（业务导出）→ DataWorks 数据集成 → MaxCompute ODS/DWD/DWS → 一致性校验。</p>
+    <div class="flow">
+      <div class="fbox amber"><div class="t">源 Excel</div><div class="s">4 个 Sheet，含脏数据</div></div>
+      <div class="arr">→</div>
+      <div class="fbox"><div class="t">ODS 贴源层</div><div class="s">原样落地，不清洗</div></div>
+      <div class="arr">→</div>
+      <div class="fbox blue"><div class="t">DWD 明细层</div><div class="s">清洗 + 主数据补齐</div></div>
+      <div class="arr">→</div>
+      <div class="fbox teal"><div class="t">DWS 汇总层</div><div class="s">按日 / 按渠道聚合</div></div>
+      <div class="arr">→</div>
+      <div class="fbox green"><div class="t">一致性校验</div><div class="s">源 / ODS / DWD 对账</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>二、源 Excel 里有多少脏数据</h2>
+    <p class="desc">这就是为什么不能直接拿 Excel 做分析——下面是迁移脚本实际检测并修复的数量。</p>
+    <div class="grid g4">
+      <div class="metric"><div class="l">总落地行数</div><div class="n">213</div><div class="s">含空行与小计行</div></div>
+      <div class="metric"><div class="l">剔除空行 / 小计</div><div class="n">10 / 10</div><div class="s">无效行</div></div>
+      <div class="metric"><div class="l">日期格式修正</div><div class="n">135</div><div class="s">三种格式归一</div></div>
+      <div class="metric"><div class="l">金额符号清理</div><div class="n">203</div><div class="s">去 ¥ 和千分位</div></div>
+      <div class="metric"><div class="l">型号空格清理</div><div class="n">8</div><div class="s">去前后空格/大小写</div></div>
+      <div class="metric"><div class="l">区域口径统一</div><div class="n">55</div><div class="s">"华东区"→"华东"</div></div>
+    </div>
+
+    <h3>源数据样本（Excel 里的原样）</h3>
+    <table>
+      <tr><th>订单编号</th><th>下单日期</th><th>产品型号</th><th>订单金额</th><th>所属区域</th><th>问题</th></tr>
+      <tr><td>SO202600001</td><td class="bad">2026/11/28</td><td class="bad"> L3119</td><td class="bad">¥1,234.00</td><td class="bad">华东区</td><td><span class="pill a">4 处脏数据</span></td></tr>
+      <tr><td>SO202600002</td><td class="bad">45998</td><td>003</td><td class="bad">¥960.00</td><td>华北</td><td><span class="pill a">日期序列号</span></td></tr>
+      <tr><td class="bad">11/30 小计</td><td>—</td><td>—</td><td class="bad">=SUM(...)</td><td>—</td><td><span class="pill a">需剔除</span></td></tr>
+    </table>
+
+    <h3>清洗后（DWD 层）</h3>
+    <table>
+      <tr><th>订单编号</th><th>下单日期</th><th>SKU</th><th>金额</th><th>区域</th><th>状态</th></tr>
+      <tr><td>SO202600001</td><td>2026-11-28</td><td>L3119</td><td>1234.00</td><td>华东</td><td><span class="pill g">已标准化</span></td></tr>
+      <tr><td>SO202600002</td><td>2026-11-29</td><td>003</td><td>960.00</td><td>华北</td><td><span class="pill g">已标准化</span></td></tr>
+      <tr><td colspan="6" style="color:var(--mut)">小计行与空行已在 ODS→DWD 阶段剔除</td></tr>
+    </table>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h2>三、清洗规则</h2>
+      <table>
+        <tr><th>脏数据类型</th><th>处理方式</th></tr>
+        <tr><td>三种日期格式</td><td><code>parse_date()</code> 统一为 YYYY-MM-DD</td></tr>
+        <tr><td>¥ 与千分位</td><td><code>parse_money()</code> 去符号转 float</td></tr>
+        <tr><td>型号空格/大小写</td><td>strip + upper，用 SKU 主数据校准</td></tr>
+        <tr><td>区域不统一</td><td>用经销商字典映射标准区域</td></tr>
+        <tr><td>空行/小计行</td><td>按订单编号规则识别并剔除</td></tr>
+        <tr><td>缺失品类</td><td>从 SKU 主数据 JOIN 补齐</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2>四、一致性校验结果</h2>
+      <table>
+        <tr><th>层级</th><th>校验项</th><th>结果</th></tr>
+        <tr><td>数据层</td><td>ODS 落地行数 213 = 213</td><td class="good">PASS</td></tr>
+        <tr><td>数据层</td><td>有效订单 203 = 203</td><td class="good">PASS</td></tr>
+        <tr><td>逻辑层</td><td>金额合计 4,806,946.87</td><td class="good">PASS</td></tr>
+        <tr><td>呈现层</td><td>日汇总 = 明细金额</td><td class="good">PASS</td></tr>
+      </table>
+      <div style="margin-top:16px">
+        <span class="pill g">4 / 4 全部通过</span>
+        <span class="pill t">迁移差异率 0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>五、怎么跑起来</h2>
+    <pre>cd epson-demo
+pip install openpyxl              # 唯一依赖
+python generate_excel.py         # 生成源 Excel（最近10天）
+python migrate_excel.py          # 执行迁移 + 一致性校验
+
+# 产出：
+#   source_excel/爱普生渠道销售_最近10天_20261128-20261207.xlsx   ← 源文件
+#   migrated.db                  ← 迁移后的数仓（SQLite 模拟 MaxCompute）
+#   migration_report/            ← 3 份校验报告</pre>
+    <div class="note">演示建议：先打开 Excel 源文件查看原始数据质量问题，再运行迁移脚本，对照清洗结果与校验报告，可完整呈现迁移链路。</div>
+  </div>
+</div>
+</body>
+</html>
